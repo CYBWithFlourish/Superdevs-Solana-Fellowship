@@ -15,4 +15,5 @@ A mini Solana validator implementation.
 ```
 ├── solana-token-launchpad/   # Token launchpad project
 ├── mini-solana-validator/    # Mini validator project
+├── Zips/                     # Original challenge templates
 ```
