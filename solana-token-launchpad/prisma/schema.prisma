@@ -1,0 +1,103 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+
+model User {
+  id        String     @id @default(cuid())
+  email     String     @unique
+  password  String
+  name      String
+  launches  Launch[]
+  purchases Purchase[]
+  createdAt DateTime   @default(now())
+}
+
+model Launch {
+  id              String            @id @default(cuid())
+  creatorId       String
+  creator         User              @relation(fields: [creatorId], references: [id])
+  name            String
+  symbol          String
+  totalSupply     Int
+  pricePerToken   Decimal           @db.Decimal(38, 18)
+  startsAt        DateTime
+  endsAt          DateTime
+  maxPerWallet    Int
+  description     String?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  tiers           Tier[]
+  whitelist       WhitelistEntry[]
+  referrals       ReferralCode[]
+  purchases       Purchase[]
+  vestingConfig   VestingConfig?
+
+  @@index([creatorId])
+}
+
+model Tier {
+  id            String  @id @default(cuid())
+  launchId      String
+  launch        Launch  @relation(fields: [launchId], references: [id], onDelete: Cascade)
+  minAmount     Int
+  maxAmount     Int
+  pricePerToken Decimal @db.Decimal(38, 18)
+  orderIndex    Int
+
+  @@index([launchId, orderIndex])
+}
+
+model WhitelistEntry {
+  id       String @id @default(cuid())
+  launchId String
+  launch   Launch @relation(fields: [launchId], references: [id], onDelete: Cascade)
+  address  String
+
+  @@unique([launchId, address])
+}
+
+model ReferralCode {
+  id              String    @id @default(cuid())
+  launchId        String
+  launch          Launch    @relation(fields: [launchId], references: [id], onDelete: Cascade)
+  code            String
+  discountPercent Int
+  maxUses         Int
+  usedCount       Int       @default(0)
+  purchases       Purchase[]
+
+  @@unique([launchId, code])
+}
+
+model Purchase {
+  id           String        @id @default(cuid())
+  launchId     String
+  launch       Launch        @relation(fields: [launchId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  walletAddress String
+  amount       Int
+  totalCost    Decimal       @db.Decimal(38, 18)
+  txSignature  String        @unique
+  referralId   String?
+  referral     ReferralCode? @relation(fields: [referralId], references: [id])
+  createdAt    DateTime      @default(now())
+
+  @@index([launchId])
+  @@index([userId])
+}
+
+model VestingConfig {
+  id           String  @id @default(cuid())
+  launchId     String  @unique
+  launch       Launch  @relation(fields: [launchId], references: [id], onDelete: Cascade)
+  cliffDays    Int
+  vestingDays  Int
+  tgePercent   Int
+}
